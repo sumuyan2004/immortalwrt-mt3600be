@@ -430,15 +430,18 @@ line-rate hardware QoS shaping:
  	for (i = 0; i < MTK_MAX_DEVS; i++) {
 --- a/drivers/net/ethernet/mediatek/mtk_ppe_offload.c
 +++ b/drivers/net/ethernet/mediatek/mtk_ppe_offload.c
-@@ -190,7 +190,7 @@
+@@ -228,9 +228,10 @@
  static int
  mtk_flow_set_output_device(struct mtk_eth *eth, struct mtk_foe_entry *foe,
  			   struct net_device *dev, const u8 *dest_mac,
--			   int *wed_index, u16 *wcid)
-+			   int *wed_index, u16 *wcid, u32 priority)
+-			   int *wed_index, u16 *wcid, unsigned int num_tags)
++			   int *wed_index, u16 *wcid, unsigned int num_tags,
++			   u32 priority)
  {
  	struct mtk_wdma_info info = {};
  	struct mtk_mac *mac;
+ 	int pse_port, dsa_port, queue, err;
+ 	u16 push_vid = 0;
 @@ -239,7 +239,11 @@
  		mac = netdev_priv(dev);
  		queue = mac->dsa_queue_base + mac->dsa_port_rank[dsa_port];
@@ -469,12 +472,14 @@ line-rate hardware QoS shaping:
  		case FLOW_ACTION_CSUM:
  			break;
  		case FLOW_ACTION_VLAN_PUSH:
-@@ -460,7 +467,7 @@
+@@ -544,8 +551,8 @@
  	}
  
  	err = mtk_flow_set_output_device(eth, &foe, odev, data.eth.h_dest,
--					 &wed_index, &wcid);
-+					 &wed_index, &wcid, priority);
+-					 &wed_index, &wcid,
+-					 data.vlan.num + data.pppoe.num);
++					 &wed_index, &wcid,
++					 data.vlan.num + data.pppoe.num, priority);
  	if (err)
  		return err;
  
