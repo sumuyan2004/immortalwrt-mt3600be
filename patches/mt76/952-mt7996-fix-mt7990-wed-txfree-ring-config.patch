@@ -1,0 +1,37 @@
+From: GL-MT3600BE ImmortalWrt Maintainer <builder@localhost>
+Subject: [PATCH] wifi: mt76: mt7996: fix MT7990 WED TXFREE ring and interrupt mapping
+
+MT7990 has no WA core and delivers TXFREE notifications via dedicated MAC
+rings (MT7990_RXQ_TXFREE0 / MT7990_RXQ_TXFREE1) with interrupts
+MT_INT_RX_TXFREE_BAND0_MT7990 and MT_INT_RX_TXFREE_BAND1_MT7990.
+
+Previously mt7996_mmio_wed_init() fell into the MT7992 else-branch and
+pointed WED at MT7996_RXQ_MCU_WA_MAIN/EXT. Add explicit is_mt7990() cases.
+---
+
+--- a/mt7996/mmio.c
++++ b/mt7996/mmio.c
+@@ -536,6 +536,11 @@
+ 			wed->wlan.wpdma_txfree = wed->wlan.phy_base + hif1_ofs +
+ 						 MT_RXQ_RING_BASE(0) +
+ 						 MT7996_RXQ_TXFREE2 * MT_RING_SIZE;
++		} else if (is_mt7990(&dev->mt76)) {
++			wed->wlan.txfree_tbit = ffs(MT_INT_RX_TXFREE_BAND1_MT7990) - 1;
++			wed->wlan.wpdma_txfree = wed->wlan.phy_base + hif1_ofs +
++						 MT_RXQ_RING_BASE(0) +
++						 MT7990_RXQ_TXFREE1 * MT_RING_SIZE;
+ 		} else {
+ 			wed->wlan.txfree_tbit = ffs(MT_INT_RX_TXFREE_BAND1_EXT) - 1;
+ 			wed->wlan.wpdma_txfree = wed->wlan.phy_base + hif1_ofs +
+@@ -608,6 +613,11 @@
+ 						 MT_RXQ_RING_BASE(0) +
+ 						 MT7996_RXQ_TXFREE0 * MT_RING_SIZE;
+ 			wed->wlan.txfree_tbit = ffs(MT_INT_RX_TXFREE_MAIN) - 1;
++		} else if (is_mt7990(&dev->mt76)) {
++			wed->wlan.wpdma_txfree = wed->wlan.phy_base +
++						 MT_RXQ_RING_BASE(0) +
++						 MT7990_RXQ_TXFREE0 * MT_RING_SIZE;
++			wed->wlan.txfree_tbit = ffs(MT_INT_RX_TXFREE_BAND0_MT7990) - 1;
+ 		} else {
+ 			wed->wlan.txfree_tbit = ffs(MT_INT_RX_DONE_WA_MAIN) - 1;
+ 			wed->wlan.wpdma_txfree = wed->wlan.phy_base + MT_RXQ_RING_BASE(0) +

@@ -1,0 +1,18 @@
+From: GL-MT3600BE ImmortalWrt Maintainer <builder@localhost>
+Subject: [PATCH] wifi: mt76: mt7996: clear VHT beamformee STS mask before updating
+
+Clear IEEE80211_VHT_CAP_BEAMFORMEE_STS_MASK before writing the chip-specific
+STS value in mt7996_set_stream_vht_txbf_caps() to prevent stale bits across
+dynamic antenna mask updates.
+---
+
+--- a/mt7996/init.c
++++ b/mt7996/init.c
+@@ -1401,6 +1401,7 @@
+ 	*cap |= IEEE80211_VHT_CAP_SU_BEAMFORMEE_CAPABLE |
+ 		IEEE80211_VHT_CAP_MU_BEAMFORMEE_CAPABLE;
+ 
++	*cap &= ~IEEE80211_VHT_CAP_BEAMFORMEE_STS_MASK;
+ 	if (is_mt7992(phy->mt76->dev))
+ 		*cap |= FIELD_PREP(IEEE80211_VHT_CAP_BEAMFORMEE_STS_MASK, 4);
+ 	else
